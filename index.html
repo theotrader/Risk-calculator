@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lot Size Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        form {
+            background: #f9f9f9;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            box-sizing: border-box;
+        }
+        input[type="number"] {
+            appearance: textfield; /* Verwijder spinner in sommige browsers voor betere UX */
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #results {
+            display: none;
+            border: 1px solid #ddd;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        #results h2 {
+            color: #333;
+            margin-top: 0;
+        }
+        #results p {
+            margin: 10px 0;
+        }
+        .warning {
+            color: red;
+            font-weight: bold;
+            border-left: 4px solid red;
+            padding-left: 10px;
+        }
+        .help-text {
+            font-style: italic;
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Lot Size Calculator</h1>
+    
+    <form>
+        <label for="accountSize">Accountgrootte (€):</label>
+        <input type="number" id="accountSize" min="0" step="0.01" placeholder="Bijv. 10000" required>
+        
+        <label for="dailyRisk">Dagelijks risico (€):</label>
+        <input type="number" id="dailyRisk" min="0" step="0.01" placeholder="Bijv. 150" required>
+        
+        <label for="lossPer01">Verlies per trade bij 0.01 lot (€):</label>
+        <input type="number" id="lossPer01" min="0.0001" step="0.0001" placeholder="Bijv. 1.50" required>
+        
+        <label for="numBots">Aantal bots (actief):</label>
+        <input type="number" id="numBots" min="1" step="1" value="1" placeholder="Bijv. 1" required>
+        
+        <label for="maxLosses">Max aantal verliestrades per bot:</label>
+        <input type="number" id="maxLosses" min="1" step="1" value="1" placeholder="Bijv. 3" required>
+        
+        <button type="button" onclick="calculate()">Bereken lot size</button>
+    </form>
+    
+    <div id="results"></div>
+    
+    <div class="help-text">
+        Deze calculator verdeelt je dagrisico over actieve bots en berekent de maximale lot size per trade.
+    </div>
+
+    <script>
+        // Functie om de lot size te berekenen en resultaten te tonen
+        // Werkt met vanilla JS, geen externe dependencies
+        // Valideert inputs en past speciale regels toe
+        function calculate() {
+            // Haal inputwaarden op en converteer naar nummers (fallback naar 0 of 1)
+            const accountSize = parseFloat(document.getElementById('accountSize').value) || 0;
+            const dailyRisk = parseFloat(document.getElementById('dailyRisk').value) || 0;
+            const lossPer01 = parseFloat(document.getElementById('lossPer01').value) || 0;
+            let numBots = parseInt(document.getElementById('numBots').value) || 1;
+            let maxLosses = parseInt(document.getElementById('maxLosses').value) || 1;
+
+            // Speciale regel: behandel waarden <1 als 1 voor bots en max verliestrades
+            numBots = Math.max(1, numBots);
+            maxLosses = Math.max(1, maxLosses);
+
+            // Initialisatie variabelen
+            let warning = '';
+            let lotSize = 0;
+            let resterendBudget = dailyRisk;
+
+            // Speciale regel: als verlies_per_0p01 <= 0, zet lot size op 0 en toon waarschuwing
+            if (lossPer01 <= 0) {
+                warning = 'Waarschuwing: Invoer voor verlies per 0.01 lot is ongeldig (moet >0 zijn). Lot size gezet op 0.';
+            } else {
+                // Formules exact implementeren (zoals gespecificeerd)
+                // resterend_budget = dagrisico
+                // budget_per_bot = resterend_budget / max(1, aantal_bots)
+                // toegestaan_per_trade = budget_per_bot / max(1, max_verliestrades)
+                // lot_size = 0.01 * (toegestaan_per_trade / verlies_per_0p01)
+                const budgetPerBot = resterendBudget / numBots;
+                const toegestaanPerTrade = budgetPerBot / maxLosses;
+                lotSize = 0.01 * (toegestaanPerTrade / lossPer01);
+            }
+
+            // Ronding toepassen zoals gespecificeerd
+            // Euro’s (budgetten): 2 decimalen
+            // Verlies per trade: 4 decimalen
+            // Lot size: 5 decimalen
+            const resterendBudgetRounded = resterendBudget.toFixed(2);
+            const budgetPerBotRounded = (dailyRisk / numBots).toFixed(2);
+            const toegestaanPerTradeRounded = ((dailyRisk / numBots) / maxLosses).toFixed(4);
+            const lotSizeRounded = lotSize.toFixed(5);
+
+            // Bouw de output HTML op (resultaten in een net blok)
+            let outputHtml = `
+                <h2>Resultaten</h2>
+                <p><strong>Resterend dagbudget (€):</strong> ${resterendBudgetRounded}</p>
+                <p><strong>Budget per bot (€):</strong> ${budgetPerBotRounded}</p>
+                <p><strong>Toegestaan verlies per trade (€):</strong> ${toegestaanPerTradeRounded}</p>
+                <p><strong>Lot size per trade:</strong> ${lotSizeRounded}</p>
+            `;
+
+            // Voeg waarschuwing toe als van toepassing (met rode styling)
+            if (warning) {
+                outputHtml += `<p class="warning">${warning}</p>`;
+            }
+
+            // Toon resultaten (verberg niet, toon direct na klik)
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = outputHtml;
+            resultsDiv.style.display = 'block';
+
+            // Scroll naar resultaten voor betere UX (optioneel, maar nuttig)
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Optioneel: Voorkom form submit (niet nodig hier, maar voor robustness)
+        document.querySelector('form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            calculate(); // Roep calculate aan bij enter/knop
+        });
+    </script>
+</body>
+</html>
